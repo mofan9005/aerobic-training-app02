@@ -1,0 +1,19 @@
+{
+  "name": "aerobic-training-uniapp",
+  "version": "1.0.0",
+  "description": "Zone 2有氧训练助手 - uni-app版本",
+  "main": "main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "uniapp",
+    "fitness",
+    "zone2",
+    "heart-rate",
+    "ocr"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}

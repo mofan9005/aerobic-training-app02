@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>有氧训练助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-frame {
+            max-width: 420px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+            min-height: 90vh;
+        }
+
+        .app-container {
+            height: calc(90vh - 80px);
+            overflow-y: auto;
+            background: #f5f5f5;
+        }
+
+        .page {
+            display: none;
+            padding: 20px;
+            min-height: 100%;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .tab-bar {
+            height: 80px;
+            background: #fff;
+            display: flex;
+            border-top: 1px solid #eee;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-item.active {
+            color: #667eea;
+        }
+
+        .tab-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .tab-text {
+            font-size: 12px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .zone-bar {
+            position: relative;
+            height: 40px;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            margin: 20px 0;
+        }
+
+        .zone-segment {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .zone-segment.highlight {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .zone-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .zone-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .zone-icon {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+
+        .zone-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .zone-range {
+            color: #667eea;
+            font-weight: bold;
+            margin-left: auto;
+        }
+
+        .upload-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            color: white;
+        }
+
+        .upload-card:active {
+            transform: scale(0.98);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .upload-hint {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .uploaded-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .data-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .data-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .data-value {
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin: 20px 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-small {
+            flex: 1;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-small.danger {
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .history-date {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .history-data {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="phone-frame">
+            <div class="app-container">
+                <!-- 心率计算页面 -->
+                <div class="page" :class="{active: currentPage === 'calculator'}">
+                    <div class="card">
+                        <div class="card-title">💓 心率区间计算</div>
+
+                        <div class="input-group">
+                            <label class="input-label">年龄</label>
+                            <input class="input-field" v-model="age" type="number" placeholder="例如: 35">
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">静息心率 (bpm)</label>
+                            <input class="input-field" v-model="restingHR" type="number" placeholder="例如: 60">
+                        </div>
+
+                        <button class="btn" @click="calculateZones">计算心率区间</button>
+                    </div>
+
+                    <div v-if="calculationResult" class="card">
+                        <div class="card-title">📊 你的心率区间</div>
+
+                        <div class="zone-bar">
+                            <div v-for="zone in calculationResult.zones" :key="zone.zone"
+                                 class="zone-segment"
+                                 :class="{highlight: zone.highlight}"
+                                 :style="{backgroundColor: zone.color}">
+                                {{zone.zone}}
+                            </div>
+                        </div>
+
+                        <div v-for="zone in calculationResult.zones" :key="zone.zone" class="zone-info">
+                            <div class="zone-header">
+                                <span class="zone-icon">{{zone.icon}}</span>
+                                <span class="zone-name">{{zone.title}}</span>
+                                <span class="zone-range">{{zone.range}}</span>
+                            </div>
+                            <div style="font-size: 14px; color: #666;">{{zone.description}}</div>
+                            <div style="font-size: 13px; color: #52b788; margin-top: 5px;">✓ {{zone.benefits}}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 截图复盘页面 -->
+                <div class="page" :class="{active: currentPage === 'ocr'}">
+                    <div class="card">
+                        <div class="card-title">📸 截图复盘助手</div>
+
+                        <div class="upload-card" @click="uploadScreenshot">
+                            <div v-if="!uploadedImage">
+                                <div class="upload-icon">📸</div>
+                                <div class="upload-text">点击上传训练截图</div>
+                                <div class="upload-hint">支持 Apple Fitness、Keep、咕咚等</div>
+                            </div>
+                            <div v-else>
+                                <img :src="uploadedImage" class="uploaded-image">
+                                <div class="upload-text">已上传,等待识别...</div>
+                            </div>
+                        </div>
+                        <input type="file" ref="fileInput" @change="handleFileUpload" accept="image/*" style="display: none;">
+
+                        <div class="btn-group">
+                            <button class="btn-small" @click="showHistory = !showHistory">历史记录 ({{trainingData.length}})</button>
+                            <button class="btn-small danger" @click="clearAllData">清空数据</button>
+                        </div>
+                    </div>
+
+                    <!-- 最新识别数据 / 手动输入表单 -->
+                    <div v-if="latestData || showManualInput" class="card">
+                        <div class="card-title">
+                            <span v-if="!editMode && !showManualInput">📊 最新训练数据</span>
+                            <span v-else>✏️ {{showManualInput ? '手动输入' : '修正数据'}}</span>
+                        </div>
+
+                        <!-- 显示模式 -->
+                        <div v-if="!editMode && !showManualInput">
+                            <div class="data-item">
+                                <span class="data-label">日期</span>
+                                <span class="data-value">{{latestData.date}}</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">距离</span>
+                                <span class="data-value">{{latestData.distance}} km</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">配速</span>
+                                <span class="data-value">{{latestData.pace}}</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">平均心率</span>
+                                <span class="data-value">{{latestData.avgHeartRate}} bpm</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">步频</span>
+                                <span class="data-value">{{latestData.cadence}} 步/分</span>
+                            </div>
+                            <div class="btn-group" style="margin-top: 15px;">
+                                <button class="btn-small" @click="enableEditMode">✏️ 修正数据</button>
+                                <button class="btn-small" @click="confirmData">✅ 确认无误</button>
+                            </div>
+                        </div>
+
+                        <!-- 编辑模式 -->
+                        <div v-else>
+                            <div class="input-group">
+                                <label class="input-label">日期</label>
+                                <input type="date" v-model="editData.date" class="input-field">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">距离 (km)</label>
+                                <input type="number" v-model.number="editData.distance" class="input-field" placeholder="5.0" step="0.01">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">配速 (如 7'05")</label>
+                                <input type="text" v-model="editData.pace" class="input-field" placeholder="7'05&quot;">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">平均心率 (bpm)</label>
+                                <input type="number" v-model.number="editData.avgHeartRate" class="input-field" placeholder="162">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">步频 (步/分)</label>
+                                <input type="number" v-model.number="editData.cadence" class="input-field" placeholder="175">
+                            </div>
+                            <div class="btn-group" style="margin-top: 15px;">
+                                <button class="btn-small" @click="saveEditedData">💾 保存</button>
+                                <button class="btn-small danger" @click="cancelEdit">取消</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OCR识别失败提示 / 手动输入入口 -->
+                    <div v-if="!latestData && !showManualInput && !uploadedImage" class="card" style="text-align: center; padding: 30px;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📝</div>
+                        <div style="font-size: 16px; color: #666; margin-bottom: 15px;">识别不准确？</div>
+                        <button class="btn-primary" @click="enableManualInput">手动输入训练数据</button>
+                    </div>
+
+                    <!-- 训练趋势图表 -->
+                    <div v-if="trainingData.length >= 2" class="card">
+                        <div class="card-title">📈 训练趋势</div>
+                        <div class="chart-container">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                        <div v-if="progressText" style="text-align: center; color: #52b788; font-weight: bold; margin-top: 10px;">
+                            🎉 {{progressText}}
+                        </div>
+                    </div>
+
+                    <!-- 历史记录 -->
+                    <div v-if="showHistory && trainingData.length > 0" class="card">
+                        <div class="card-title">📚 历史记录</div>
+                        <div class="history-list">
+                            <div v-for="(item, index) in trainingData" :key="index" class="history-item">
+                                <div class="history-date">{{item.date}}</div>
+                                <div class="history-data">
+                                    <div>距离: {{item.distance}}km</div>
+                                    <div>配速: {{item.pace}}</div>
+                                    <div>心率: {{item.avgHeartRate}}bpm</div>
+                                    <div>步频: {{item.cadence}}步/分</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="trainingData.length === 0" class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <div>还没有训练记录</div>
+                        <div style="font-size: 12px; margin-top: 5px;">上传截图开始记录你的训练</div>
+                    </div>
+                </div>
+
+                <!-- 教育资源页面 -->
+                <div class="page" :class="{active: currentPage === 'education'}">
+                    <div class="card">
+                        <div class="card-title">📚 Zone 2 训练原理</div>
+                        <p style="line-height: 1.6; color: #666;">
+                            Zone 2是有氧基础训练的核心区间,在这个强度下,你的身体主要通过有氧代谢供能,能够有效提升线粒体功能和脂肪代谢能力。
+                            <br><br>
+                            <strong style="color: #52b788;">80/20法则:</strong> 专业运动员约80%的训练时间在Zone 2,只有20%进行高强度训练。
+                            <br><br>
+                            <strong style="color: #52b788;">判断标准:</strong> 在Zone 2训练时,你应该能够完整说出一句话而不感到气喘。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TabBar -->
+            <div class="tab-bar">
+                <div class="tab-item" :class="{active: currentPage === 'calculator'}" @click="currentPage = 'calculator'">
+                    <div class="tab-icon">💓</div>
+                    <div class="tab-text">心率计算</div>
+                </div>
+                <div class="tab-item" :class="{active: currentPage === 'ocr'}" @click="currentPage = 'ocr'">
+                    <div class="tab-icon">📸</div>
+                    <div class="tab-text">截图复盘</div>
+                </div>
+                <div class="tab-item" :class="{active: currentPage === 'education'}" @click="currentPage = 'education'">
+                    <div class="tab-icon">📚</div>
+                    <div class="tab-text">教育资源</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                currentPage: 'calculator',
+                age: '35',
+                restingHR: '60',
+                calculationResult: null,
+                uploadedImage: null,
+                trainingData: [],
+                latestData: null,
+                showHistory: false,
+                progressText: '',
+                chart: null,
+                editMode: false,
+                showManualInput: false,
+                editData: {
+                    date: '',
+                    distance: null,
+                    pace: '',
+                    avgHeartRate: null,
+                    cadence: null
+                }
+            },
+            methods: {
+                calculateZones() {
+                    if (!this.age || !this.restingHR) {
+                        alert('请输入年龄和静息心率');
+                        return;
+                    }
+
+                    const age = parseInt(this.age);
+                    const restingHR = parseInt(this.restingHR);
+                    const maxHR = Math.round(208 - (0.7 * age));
+                    const hrReserve = maxHR - restingHR;
+
+                    const zones = [
+                        { zone: 1, name: 'Zone 1', title: '恢复区', icon: '🚶', color: '#a8dadc', minIntensity: 0.50, maxIntensity: 0.60, description: '轻松走路或极慢跑', benefits: '恢复训练，促进血液循环' },
+                        { zone: 2, name: 'Zone 2', title: '有氧基石区', icon: '🏃', color: '#52b788', minIntensity: 0.60, maxIntensity: 0.70, description: '轻松慢跑，能够完整对话', benefits: '建立有氧基础，提升脂肪代谢', highlight: true },
+                        { zone: 3, name: 'Zone 3', title: '有氧进阶区', icon: '🏃‍♂️', color: '#ffd166', minIntensity: 0.70, maxIntensity: 0.80, description: '中等配速跑，呼吸开始变快', benefits: '提升有氧效率，增强心肺功能' },
+                        { zone: 4, name: 'Zone 4', title: '无氧阈值区', icon: '💨', color: '#ef476f', minIntensity: 0.80, maxIntensity: 0.90, description: '快速跑，接近最大努力', benefits: '提升乳酸阈值，增强速度耐力' },
+                        { zone: 5, name: 'Zone 5', title: '极限冲刺区', icon: '💥', color: '#c9184a', minIntensity: 0.90, maxIntensity: 1.00, description: '全力冲刺，最大努力', benefits: '提升最大摄氧量，增强无氧能力' }
+                    ].map(zone => {
+                        const minHR = Math.round((hrReserve * zone.minIntensity) + restingHR);
+                        const maxHR = Math.round((hrReserve * zone.maxIntensity) + restingHR);
+                        return {
+                            ...zone,
+                            range: `${minHR} - ${maxHR} bpm`
+                        };
+                    });
+
+                    this.calculationResult = {
+                        maxHeartRate: maxHR,
+                        heartRateReserve: hrReserve,
+                        zones
+                    };
+                },
+
+                uploadScreenshot() {
+                    this.$refs.fileInput.click();
+                },
+
+                handleFileUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.uploadedImage = e.target.result;
+                        setTimeout(() => {
+                            this.performOCR();
+                        }, 1500);
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                async performOCR() {
+                    try {
+                        // 显示识别进度
+                        this.progressText = 'OCR识别中...';
+
+                        // 将base64图片转换为Blob
+                        const response = await fetch(this.uploadedImage);
+                        const blob = await response.blob();
+
+                        // 创建FormData
+                        const formData = new FormData();
+                        formData.append('image', blob, 'screenshot.png');
+
+                        // 调用后端OCR API
+                        const OCR_API_URL = 'http://localhost:8000/api/ocr';  // 本地开发
+                        // const OCR_API_URL = 'https://your-backend.vercel.app/api/ocr';  // 生产环境
+
+                        const ocrResponse = await fetch(OCR_API_URL, {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (!ocrResponse.ok) {
+                            const error = await ocrResponse.json();
+                            throw new Error(error.error || 'OCR识别失败');
+                        }
+
+                        const ocrResult = await ocrResponse.json();
+                        const recognizedText = ocrResult.text;
+
+                        console.log('OCR识别结果:', recognizedText);
+
+                        // 解析识别的文本
+                        const parsedData = this.parseOCRText(recognizedText);
+
+                        const now = new Date();
+                        const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+                        // 检查必要字段
+                        const hasRequiredFields =
+                            parsedData.distance &&
+                            parsedData.pace &&
+                            parsedData.avgHeartRate;
+
+                        if (!hasRequiredFields) {
+                            // 识别失败，跳转到手动输入
+                            this.uploadedImage = null;
+                            this.progressText = '';
+
+                            const missingFields = [];
+                            if (!parsedData.distance) missingFields.push('距离');
+                            if (!parsedData.pace) missingFields.push('配速');
+                            if (!parsedData.avgHeartRate) missingFields.push('心率');
+
+                            if (confirm(`OCR识别不完整\n缺少字段：${missingFields.join('、')}\n\n是否手动输入？`)) {
+                                this.enableManualInput();
+                            }
+                            return;
+                        }
+
+                        // 识别成功，保存数据
+                        this.latestData = {
+                            date: parsedData.date || dateStr,
+                            distance: parsedData.distance,
+                            pace: parsedData.pace,
+                            avgHeartRate: parsedData.avgHeartRate,
+                            cadence: parsedData.cadence
+                        };
+
+                        this.trainingData.push(this.latestData);
+                        this.uploadedImage = null;
+                        this.progressText = '';
+
+                        // 绘制趋势图
+                        if (this.trainingData.length >= 2) {
+                            this.$nextTick(() => {
+                                this.drawChart();
+                            });
+                        }
+
+                        // 提示识别完成
+                        let message = 'OCR识别完成!\n';
+                        message += `距离: ${parsedData.distance}km\n`;
+                        message += `配速: ${parsedData.pace}\n`;
+                        message += `心率: ${parsedData.avgHeartRate}bpm`;
+                        if (parsedData.cadence) {
+                            message += `\n步频: ${parsedData.cadence}步/分`;
+                        }
+                        alert(message);
+
+                    } catch (error) {
+                        console.error('OCR识别错误:', error);
+                        this.uploadedImage = null;
+                        this.progressText = '';
+
+                        if (confirm(`OCR识别失败\n错误: ${error.message}\n\n是否手动输入？`)) {
+                            this.enableManualInput();
+                        }
+                    }
+                },
+
+                parseOCRText(ocrText) {
+                    const data = {
+                        date: null,
+                        distance: null,
+                        pace: null,
+                        avgHeartRate: null,
+                        cadence: null
+                    };
+
+                    // 预处理：统一符号，提高识别率
+                    let text = ocrText
+                        .replace(/[''`]/g, "'")  // 统一单引号
+                        .replace(/[""]/g, '"')   // 统一双引号
+                        .replace(/：/g, ':')     // 统一冒号
+                        .replace(/\s+/g, ' ')    // 统一空格
+                        .replace(/公裏/g, '公里'); // 修正繁体
+
+                    // 距离匹配（增强版）
+                    const distancePatterns = [
+                        /(?:距离|里程)[:\s]*(\d+\.?\d*)\s*(?:公里|km|KM|千米)/i,
+                        /(?:目标|总距离)[:\s]*(\d+\.?\d*)\s*(?:公里|km)/i,
+                        /(\d+\.?\d*)\s*(?:公里|km|KM)/i,
+                        /distance[:\s]*(\d+\.?\d*)\s*km/i
+                    ];
+                    for (const pattern of distancePatterns) {
+                        const match = text.match(pattern);
+                        if (match) {
+                            const dist = parseFloat(match[1]);
+                            if (dist > 0 && dist < 200) { // 合理范围验证
+                                data.distance = dist;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 配速匹配（增强版，支持多种格式）
+                    const pacePatterns = [
+                        /(?:平均)?配速[:\s]*(\d{1,2})['′:](\d{2})["″]?\s*\/?\s*(?:公里|km)?/i,
+                        /(\d{1,2})['′:](\d{2})["″]?\s*\/?\s*(?:公里|km)/i,
+                        /pace[:\s]*(\d{1,2})['′:](\d{2})["″]?/i,
+                        /(\d{1,2})\s*分\s*(\d{2})\s*秒\s*\/\s*(?:公里|km)/i,
+                        /(\d{1,2})'(\d{2})"\/km/i
+                    ];
+                    for (const pattern of pacePatterns) {
+                        const match = text.match(pattern);
+                        if (match) {
+                            const min = parseInt(match[1]);
+                            const sec = parseInt(match[2]);
+                            if (min >= 3 && min <= 15 && sec >= 0 && sec < 60) { // 合理范围验证
+                                data.pace = `${min}'${String(sec).padStart(2, '0')}"`;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 心率匹配（增强版）
+                    const avgHRPatterns = [
+                        /(?:平均)?心率[:\s]*(\d{2,3})\s*(?:次\/分|bpm|BPM|次|下)?/i,
+                        /(?:avg\s*)?(?:heart\s*rate|hr)[:\s]*(\d{2,3})\s*(?:bpm)?/i,
+                        /(\d{2,3})\s*(?:bpm|BPM)/i,
+                        /心跳[:\s]*(\d{2,3})/i
+                    ];
+                    for (const pattern of avgHRPatterns) {
+                        const match = text.match(pattern);
+                        if (match) {
+                            const hr = parseInt(match[1]);
+                            if (hr >= 80 && hr <= 220) { // 合理范围验证（运动心率）
+                                data.avgHeartRate = hr;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 步频匹配（增强版）
+                    const cadencePatterns = [
+                        /(?:平均)?步频[:\s]*(\d{2,3})\s*(?:步\/分|spm|SPM|步)?/i,
+                        /步[数數][:\s：]*(\d{2,3})\s*\/?\s*分/i,
+                        /(?:avg\s*)?(?:cadence)[:\s]*(\d{2,3})\s*(?:spm)?/i,
+                        /(\d{2,3})\s*(?:spm|SPM|步\/分)/i
+                    ];
+                    for (const pattern of cadencePatterns) {
+                        const match = text.match(pattern);
+                        if (match) {
+                            const cad = parseInt(match[1]);
+                            if (cad >= 140 && cad <= 220) { // 合理范围验证（跑步步频）
+                                data.cadence = cad;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 日期匹配（增强版，支持多种格式）
+                    const datePatterns = [
+                        { pattern: /(\d{4})[年\-\/.](\d{1,2})[月\-\/.](\d{1,2})[日号]?/, format: 'ymd' },
+                        { pattern: /(\d{4})(\d{2})(\d{2})/, format: 'ymd' },
+                        { pattern: /(\d{1,2})[月\-\/.](\d{1,2})[日号]?,?\s*(\d{4})/, format: 'mdy' }
+                    ];
+                    for (const item of datePatterns) {
+                        const match = text.match(item.pattern);
+                        if (match) {
+                            let year, month, day;
+                            if (item.format === 'ymd') {
+                                year = match[1];
+                                month = String(match[2]).padStart(2, '0');
+                                day = String(match[3]).padStart(2, '0');
+                            } else {
+                                month = String(match[1]).padStart(2, '0');
+                                day = String(match[2]).padStart(2, '0');
+                                year = match[3];
+                            }
+                            data.date = `${year}-${month}-${day}`;
+                            break;
+                        }
+                    }
+
+                    return data;
+                },
+
+                paceToSeconds(pace) {
+                    const match = pace.match(/(\d+)'(\d+)"/);
+                    if (match) {
+                        return parseInt(match[1]) * 60 + parseInt(match[2]);
+                    }
+                    return 0;
+                },
+
+                drawChart() {
+                    const ctx = document.getElementById('trendChart');
+                    if (!ctx) return;
+
+                    if (this.chart) {
+                        this.chart.destroy();
+                    }
+
+                    const paceData = this.trainingData.map(d => this.paceToSeconds(d.pace) / 60);
+                    const hrData = this.trainingData.map(d => d.avgHeartRate);
+                    const labels = this.trainingData.map(d => d.date);
+
+                    // 分析进步
+                    if (this.trainingData.length >= 2) {
+                        const first = this.trainingData[0];
+                        const last = this.trainingData[this.trainingData.length - 1];
+                        const firstPace = this.paceToSeconds(first.pace);
+                        const lastPace = this.paceToSeconds(last.pace);
+                        const hrDiff = last.avgHeartRate - first.avgHeartRate;
+
+                        if (lastPace < firstPace && Math.abs(hrDiff) <= 5) {
+                            const improvement = ((firstPace - lastPace) / firstPace * 100).toFixed(1);
+                            this.progressText = `配速提升${improvement}%,心率保持稳定,有氧能力显著提升!`;
+                        } else if (hrDiff < -5 && Math.abs(firstPace - lastPace) <= 10) {
+                            this.progressText = `相同配速下心率下降${Math.abs(hrDiff)}bpm,心肺效率提升!`;
+                        }
+                    }
+
+                    this.chart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: '配速 (分/公里)',
+                                    data: paceData,
+                                    borderColor: '#667eea',
+                                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                    tension: 0.4,
+                                    fill: true,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: '心率 (bpm)',
+                                    data: hrData,
+                                    borderColor: '#52b788',
+                                    backgroundColor: 'rgba(82, 183, 136, 0.1)',
+                                    borderDash: [5, 5],
+                                    tension: 0.4,
+                                    fill: true,
+                                    yAxisID: 'y1'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            scales: {
+                                y: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'left',
+                                    reverse: true,
+                                    title: {
+                                        display: true,
+                                        text: '配速 (分/公里)'
+                                    }
+                                },
+                                y1: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'right',
+                                    title: {
+                                        display: true,
+                                        text: '心率 (bpm)'
+                                    },
+                                    grid: {
+                                        drawOnChartArea: false
+                                    }
+                                }
+                            }
+                        }
+                    });
+                },
+
+                // 启用编辑模式（修正OCR识别的数据）
+                enableEditMode() {
+                    this.editMode = true;
+                    // 复制当前数据到编辑表单
+                    this.editData = {
+                        date: this.latestData.date,
+                        distance: this.latestData.distance,
+                        pace: this.latestData.pace,
+                        avgHeartRate: this.latestData.avgHeartRate,
+                        cadence: this.latestData.cadence
+                    };
+                },
+
+                // 启用手动输入模式
+                enableManualInput() {
+                    this.showManualInput = true;
+                    // 初始化为空数据，使用今天日期
+                    const today = new Date();
+                    const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                    this.editData = {
+                        date: dateStr,
+                        distance: null,
+                        pace: '',
+                        avgHeartRate: null,
+                        cadence: null
+                    };
+                },
+
+                // 确认数据无误（直接使用OCR识别的数据）
+                confirmData() {
+                    alert('数据已确认，已添加到训练记录');
+                    this.latestData = null;
+                },
+
+                // 保存编辑后的数据
+                saveEditedData() {
+                    // 数据验证
+                    if (!this.editData.date) {
+                        alert('请选择日期');
+                        return;
+                    }
+                    if (!this.editData.distance || this.editData.distance <= 0) {
+                        alert('请输入有效的距离（大于0）');
+                        return;
+                    }
+                    if (!this.editData.pace || !this.editData.pace.match(/\d{1,2}'\d{2}"/)) {
+                        alert('请输入有效的配速格式（如 7\'05"）');
+                        return;
+                    }
+                    if (!this.editData.avgHeartRate || this.editData.avgHeartRate < 80 || this.editData.avgHeartRate > 220) {
+                        alert('请输入有效的心率（80-220 bpm）');
+                        return;
+                    }
+                    if (!this.editData.cadence || this.editData.cadence < 140 || this.editData.cadence > 220) {
+                        alert('请输入有效的步频（140-220 步/分）');
+                        return;
+                    }
+
+                    // 更新数据
+                    const newData = {
+                        date: this.editData.date,
+                        distance: this.editData.distance,
+                        pace: this.editData.pace,
+                        avgHeartRate: this.editData.avgHeartRate,
+                        cadence: this.editData.cadence
+                    };
+
+                    if (this.editMode) {
+                        // 编辑模式：更新最新数据并替换trainingData中的最后一项
+                        this.latestData = newData;
+                        if (this.trainingData.length > 0) {
+                            this.trainingData[this.trainingData.length - 1] = newData;
+                        } else {
+                            this.trainingData.push(newData);
+                        }
+                    } else if (this.showManualInput) {
+                        // 手动输入模式：新增数据
+                        this.latestData = newData;
+                        this.trainingData.push(newData);
+                    }
+
+                    // 重新绘制图表
+                    if (this.trainingData.length >= 2) {
+                        this.$nextTick(() => {
+                            this.drawChart();
+                        });
+                    }
+
+                    // 重置状态
+                    this.editMode = false;
+                    this.showManualInput = false;
+
+                    alert('数据已保存！');
+                },
+
+                // 取消编辑
+                cancelEdit() {
+                    this.editMode = false;
+                    this.showManualInput = false;
+                    this.editData = {
+                        date: '',
+                        distance: null,
+                        pace: '',
+                        avgHeartRate: null,
+                        cadence: null
+                    };
+                },
+
+                clearAllData() {
+                    if (confirm('确定要清空所有训练记录吗?此操作无法恢复!')) {
+                        this.trainingData = [];
+                        this.latestData = null;
+                        this.progressText = '';
+                        if (this.chart) {
+                            this.chart.destroy();
+                            this.chart = null;
+                        }
+                        alert('数据已清空');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
